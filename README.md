@@ -5,8 +5,7 @@
 nginx pro nginx-proxy (edge proxy s docker-gen a acme-companion, sluzba `nginx-proxy`
 v server-management-scripts), platformy `linux/amd64` a `linux/arm64`.
 
-Zaklad je Alpine a nginx z jeho balicku (`nginx`, `nginx-mod-http-lua`,
-`nginx-mod-http-lua-upstream`), ne kompilace ze zdrojaku - CVE sken (trivy) pak nginx vidi
+Zaklad je Alpine a nginx z jeho balicku (`nginx`, `nginx-mod-http-lua`), ne kompilace ze zdrojaku - CVE sken (trivy) pak nginx vidi
 jako apk balicek a hlasi jeho zranitelnosti podle Alpine secdb. Alpine bali stabilni vetev
 nginx (sude minor cislo).
 
@@ -14,8 +13,9 @@ Obsahuje navic:
 
 - Lua: `lua-resty-http`, `lua-resty-openssl`, `cjson` (CrowdSec lua bouncer - knihovnu
   samotnou mountuje sluzba z volume `crowdsec-lua`)
-- `resty.upstream.healthcheck` (openresty lua-resty-upstream-healthcheck v0.08) a
-  `resty.string` (lua-resty-string v0.15) v `lua/` - Alpine je nebali
+- `resty.string` (lua-resty-string v0.15) v `lua/` - Alpine ho nebali samostatne
+- stranky udrzby a nedostupnosti v `/usr/share/nginx/__adt-errors/` (`errors/`, pouziva je
+  nginx.tmpl sluzby nginx-proxy)
 - `curl` (healthcheck kontejneru)
 
 `/etc/nginx/nginx.conf` vklada `conf.d/*.conf` (generuje docker-gen), logy jdou na
@@ -42,5 +42,5 @@ test/smoke.sh nginx-proxy:test
 ```
 
 Smoke test nacte vsechny Lua zavislosti, ktere nginx-proxy pouziva, a overi proxy
-a healthcheck upstreamu. Stejny test bezi v CI pred pushem, spolu s trivy (opravitelna
+a stranku udrzby. Stejny test bezi v CI pred pushem, spolu s trivy (opravitelna
 CRITICAL CVE push zastavi).

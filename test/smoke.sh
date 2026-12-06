@@ -1,6 +1,6 @@
 #!/bin/sh
-# Smoke test image: nacte Lua zavislosti nginx-proxy (crowdsec bouncer,
-# healthcheck upstreamu) a overi proxy + healthcheck. Pouziti: test/smoke.sh <image>
+# Smoke test image: nacte Lua zavislosti nginx-proxy (crowdsec bouncer), overi proxy
+# a stranku udrzby (nginx worker ji musi precist). Pouziti: test/smoke.sh <image>
 set -eu
 image=$1
 dir=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +12,7 @@ trap 'rc=$?; [ $rc -eq 0 ] || docker logs "$name" 2>&1 | tail -20; docker rm -f 
 
 sleep 3
 docker exec "$name" curl -fsS http://127.0.0.1/ | grep -q '^lua ok '
-docker exec "$name" curl -fsS http://127.0.0.1/status | grep -q '127.0.0.1:8081 UP'
+docker exec "$name" curl -sS http://127.0.0.1/maintenance | grep -q 'Probíhá aktualizace'
 if docker logs "$name" 2>&1 | grep -E '\[(emerg|alert|crit|error)\]'; then
 	exit 1
 fi
