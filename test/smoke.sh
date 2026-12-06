@@ -13,6 +13,8 @@ trap 'rc=$?; [ $rc -eq 0 ] || docker logs "$name" 2>&1 | tail -20; docker rm -f 
 sleep 3
 docker exec "$name" curl -fsS http://127.0.0.1/ | grep -q '^lua ok '
 docker exec "$name" curl -sS http://127.0.0.1/maintenance | grep -q 'Probíhá aktualizace'
+[ "$(docker exec "$name" curl -fsS -H 'X-Test-Ip: 8.8.8.8' http://127.0.0.1/country)" = US ]
+[ "$(docker exec "$name" curl -fsS -H 'X-Test-Ip: 81.31.47.202' http://127.0.0.1/country)" = CZ ]
 if docker logs "$name" 2>&1 | grep -E '\[(emerg|alert|crit|error)\]'; then
 	exit 1
 fi

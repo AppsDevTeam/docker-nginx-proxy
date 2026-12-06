@@ -16,6 +16,10 @@ Obsahuje navic:
 - `resty.string` (lua-resty-string v0.15) v `lua/` - Alpine ho nebali samostatne
 - stranky udrzby a nedostupnosti v `/usr/share/nginx/__adt-errors/` (`errors/`, pouziva je
   nginx.tmpl sluzby nginx-proxy)
+- modul `geoip2` (`nginx-mod-http-geoip2`) a databaze zemi DB-IP Lite
+  `/usr/share/GeoIP/dbip-country-lite.mmdb` (zpomaleni zahranici v nginx.tmpl,
+  `NGINX_PROXY_FOREIGN_LIMIT_RATE`); tydenni rebuild ji obnovuje.
+  IP Geolocation by [DB-IP](https://db-ip.com), licence CC BY 4.0
 - `curl` (healthcheck kontejneru)
 
 `/etc/nginx/nginx.conf` vklada `conf.d/*.conf` (generuje docker-gen), logy jdou na
@@ -41,6 +45,6 @@ docker build -t nginx-proxy:test .
 test/smoke.sh nginx-proxy:test
 ```
 
-Smoke test nacte vsechny Lua zavislosti, ktere nginx-proxy pouziva, a overi proxy
-a stranku udrzby. Stejny test bezi v CI pred pushem, spolu s trivy (opravitelna
+Smoke test nacte vsechny Lua zavislosti, ktere nginx-proxy pouziva, a overi proxy,
+stranku udrzby a GeoIP (zeme z databaze DB-IP). Stejny test bezi v CI pred pushem, spolu s trivy (opravitelna
 CRITICAL CVE push zastavi).
