@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
 
 env:
-  REVISION: 3
+  REVISION: 4
   IMAGE: appsdevteam/nginx-proxy
   TRIVY_IMAGE: aquasec/trivy:0.76.2
 
