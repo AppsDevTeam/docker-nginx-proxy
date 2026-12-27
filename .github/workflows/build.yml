@@ -1,10 +1,13 @@
 # Build a push appsdevteam/nginx-proxy na Docker Hub (amd64 + arm64).
 #
-# Tydenni rebuild kvuli bezpecnostnim opravam Alpine (`apk upgrade` v Dockerfile).
+# Nova verze jen pri zmene obsahu - na novy datovy tag muze navazat automaticke nasazeni a kazda vymena proxy je
+# kratky vypadek webu za ni. Denni build se proto porovna s poslednim vydanym (test/content.sh: verze balicku
+# Alpine, `nginx -V`, soubory z repa, databaze GeoIP - ta vychazi jednou za mesic) a vyda se jen pri rozdilu.
+# workflow_dispatch s force vyda vzdy.
 # Tagy:
 # - <verze nginx>-<revize>-<YYYYMMDD> - neprepisuje se, obsah image je jednoznacne dany
-#   (datum buildu). Servery pinuji tenhle, bezpecnostni oprava = vedomy bump data.
-# - <verze nginx>-<revize> a latest - plovouci, vzdy posledni build.
+#   (datum vydani). Servery pinuji tenhle.
+# - <verze nginx>-<revize> a latest - plovouci, vzdy posledni vydany.
 # Zmena image, ktera muze rozbit proxy (odebrany modul, jine chovani), = zvysit REVISION.
 #
 # Pred pushem se amd64 image otestuje (test/smoke.sh) a proleze trivy - opravitelna
@@ -21,9 +24,18 @@ on:
   push:
     branches: [main]
   schedule:
-    # pondeli 04:30 UTC (po docker-php, aby se nepraly o runner minuty)
-    - cron: '30 4 * * 1'
+    # denne 05:00 UTC (po appsdevteam/php a appsdevteam/nginx)
+    - cron: '0 5 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Vydat i bez zmeny obsahu'
+        type: boolean
+        default: false
+
+concurrency:
+  group: build
+  cancel-in-progress: false
 
 env:
   REVISION: 4
@@ -38,7 +50,7 @@ jobs:
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      # bez cache: tydenni rebuild musi znovu stahnout base image i apk balicky
+      # bez cache: build musi znovu stahnout base image i apk balicky
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
@@ -56,11 +68,30 @@ jobs:
             --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 nginx-proxy:test
 
       # Datovy tag je neprepisovatelny - druhy build v tentyz den by pod stejnym jmenem
-      # podstrcil jiny obsah, takze se ten den uz nepushuje.
+      # podstrcil jiny obsah, takze se ten den uz nepushuje (zmenu vyda pristi denni beh).
       - id: tags
+        env:
+          FORCE: ${{ inputs.force }}
         run: |
+          set -euo pipefail
+          content() { docker run --rm --network none --entrypoint sh -v "$PWD/test/content.sh:/content.sh:ro" "$1" /content.sh; }
           nginx=$(docker run --rm nginx-proxy:test nginx -v 2>&1 | sed -n 's|^nginx version: nginx/||p')
           [ -n "$nginx" ] || { echo "::error::verze nginx nezjistena"; exit 1; }
+          released="$IMAGE:$nginx-$REVISION"
+          content nginx-proxy:test > candidate.txt
+          # Jen chybejici tag = prvni vydani verze; jinou chybu stazeni nebrat jako zmenu
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "https://hub.docker.com/v2/repositories/$IMAGE/tags/$nginx-$REVISION")
+          case $code in
+            200) docker pull -q "$released" > /dev/null; content "$released" > current.txt; diff current.txt candidate.txt > changes.txt || true ;;
+            404) echo "zadny vydany image $released" > changes.txt ;;
+            *) echo "::error::Docker Hub: $released HTTP $code"; exit 1 ;;
+          esac
+          if [ -s changes.txt ]; then
+            { echo "### Zmeny proti vydanemu $released"; echo '```'; cat changes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$FORCE" != true ]; then
+            echo "Stejny obsah jako $released - nevydano" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           dated="$IMAGE:$nginx-$REVISION-$(date -u +%Y%m%d)"
           if docker manifest inspect "$dated" > /dev/null 2>&1; then
             echo "::warning::$dated uz existuje, datove tagy se neprepisuji - preskoceno"
@@ -70,7 +101,7 @@ jobs:
             echo "push=1"
             echo "tags<<EOF"
             echo "$dated"
-            echo "$IMAGE:$nginx-$REVISION"
+            echo "$released"
             echo "$IMAGE:latest"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"

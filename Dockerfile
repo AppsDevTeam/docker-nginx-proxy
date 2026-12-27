@@ -21,7 +21,7 @@ RUN apk upgrade --no-cache \
 COPY lua/ /usr/local/share/lua/5.1/
 COPY nginx.conf /etc/nginx/nginx.conf
 # Zeme klienta pro zpomaleni zahranici (geoip2 v nginx.tmpl, FOREIGN_LIMIT_RATE).
-# DB-IP Lite je CC BY 4.0 (smi se pribalit, GeoLite2 ne); tydenni rebuild ji obnovuje.
+# DB-IP Lite je CC BY 4.0 (smi se pribalit, GeoLite2 ne); denni build ji obnovuje.
 # Na zacatku mesice novy soubor jeste nemusi byt - pak predchozi mesic.
 RUN mkdir -p /usr/share/GeoIP \
     && for m in "$(date -u +%Y-%m)" "$(date -u -d "@$(( $(date +%s) - 2678400 ))" +%Y-%m)"; do \
