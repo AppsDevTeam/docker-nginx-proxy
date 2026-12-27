@@ -18,7 +18,7 @@ Obsahuje navic:
   nginx.tmpl sluzby nginx-proxy)
 - modul `geoip2` (`nginx-mod-http-geoip2`) a databaze zemi DB-IP Lite
   `/usr/share/GeoIP/dbip-country-lite.mmdb` (zpomaleni zahranici v nginx.tmpl,
-  `NGINX_PROXY_FOREIGN_LIMIT_RATE`); tydenni rebuild ji obnovuje.
+  `NGINX_PROXY_FOREIGN_LIMIT_RATE`); denni build ji obnovuje.
   IP Geolocation by [DB-IP](https://db-ip.com), licence CC BY 4.0
 - `curl` (healthcheck kontejneru)
 
@@ -27,13 +27,13 @@ stdout/stderr.
 
 ## Tagy
 
-Kazdy build ma neprepisovatelny tag s datem buildu (UTC): `<verze nginx>-<revize>-<YYYYMMDD>`,
+Kazde vydani ma neprepisovatelny tag s datem (UTC): `<verze nginx>-<revize>-<YYYYMMDD>`,
 napr. `1.30.7-1-20261122`. Ten je doporuceny - jen u nej je z nazvu jasne, co v image je.
-`<verze nginx>-<revize>` a `latest` se pri kazdem buildu prepisi.
+`<verze nginx>-<revize>` a `latest` ukazuji vzdy na posledni vydani.
 
-Bezpecnostni opravy Alpine prinasi tydenni rebuild (pondeli). Server na datovem tagu je
-dostane vedomym bumpem data - signalem je CVE sken, ktery zacne hlasit opravitelnou
-zranitelnost.
+Image se stavi denne, ale vyda se jen pri zmene obsahu (`test/content.sh`: balicky Alpine, `nginx -V`,
+soubory z repa, databaze GeoIP). Novy datovy tag tak vzdy neco prinasi a muze na nej navazat
+automaticke nasazeni.
 
 Revize (`REVISION` ve workflow) se zvysuje pri zmene image, ktera muze rozbit proxy
 (odebrany modul, jine chovani).
