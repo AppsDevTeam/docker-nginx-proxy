@@ -5,8 +5,8 @@
 # Alpine, `nginx -V`, soubory z repa, databaze GeoIP - ta vychazi jednou za mesic) a vyda se jen pri rozdilu.
 # workflow_dispatch s force vyda vzdy.
 # Tagy:
-# - <verze nginx>-<revize>-<YYYYMMDD> - neprepisuje se, obsah image je jednoznacne dany
-#   (datum vydani). Servery pinuji tenhle.
+# - <verze nginx>-<revize>-<YYYYMMDD>[-<poradi>] - neprepisuje se, obsah image je jednoznacne dany
+#   (datum vydani, druhe vydani tehoz dne ma -2). Servery pinuji tenhle.
 # - <verze nginx>-<revize> a latest - plovouci, vzdy posledni vydany.
 # Zmena image, ktera muze rozbit proxy (odebrany modul, jine chovani), = zvysit REVISION.
 #
@@ -67,8 +67,7 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
             --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 nginx-proxy:test
 
-      # Datovy tag je neprepisovatelny - druhy build v tentyz den by pod stejnym jmenem
-      # podstrcil jiny obsah, takze se ten den uz nepushuje (zmenu vyda pristi denni beh).
+      # Datovy tag je neprepisovatelny, dalsi vydani tehoz dne ma poradi (-2)
       - id: tags
         env:
           FORCE: ${{ inputs.force }}
@@ -92,11 +91,16 @@ jobs:
             echo "Stejny obsah jako $released - nevydano" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          dated="$IMAGE:$nginx-$REVISION-$(date -u +%Y%m%d)"
-          if docker manifest inspect "$dated" > /dev/null 2>&1; then
-            echo "::warning::$dated uz existuje, datove tagy se neprepisuji - preskoceno"
-            exit 0
-          fi
+          day=$(date -u +%Y%m%d) date=$day n=1
+          while :; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "https://hub.docker.com/v2/repositories/$IMAGE/tags/$nginx-$REVISION-$date")
+            case $code in
+              404) break ;;
+              200) n=$((n + 1)); date="$day-$n" ;;
+              *) echo "::error::Docker Hub: $released-$date HTTP $code"; exit 1 ;;
+            esac
+          done
+          dated="$released-$date"
           {
             echo "push=1"
             echo "tags<<EOF"
