@@ -28,7 +28,7 @@ stdout/stderr.
 ## Tagy
 
 Kazde vydani ma neprepisovatelny tag s datem (UTC): `<verze nginx>-<revize>-<YYYYMMDD>`,
-napr. `1.30.7-1-20261122`. Ten je doporuceny - jen u nej je z nazvu jasne, co v image je.
+napr. `1.30.7-1-20261122`, druhe vydani tehoz dne `1.30.7-1-20261122-2`. Ten je doporuceny - jen u nej je z nazvu jasne, co v image je.
 `<verze nginx>-<revize>` a `latest` ukazuji vzdy na posledni vydani.
 
 Image se stavi denne, ale vyda se jen pri zmene obsahu (`test/content.sh`: balicky Alpine, `nginx -V`,
